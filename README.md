@@ -10,7 +10,7 @@ Beides ist nur bei dir zu sehen. Server und andere Spieler bekommen den Schwung 
 ## Installieren
 
 1. [Fabric Loader](https://fabricmc.net/use/installer/) für Minecraft 1.21.11 installieren.
-2. `nohand-1.0.0-mc1.21.11.jar` in den Ordner `mods` legen.
+2. [`nohand-1.0.0-mc1.21.11.jar`](https://github.com/erikf-ux/NoHand/raw/ergebnisse/nohand-1.0.0-mc1.21.11.jar) herunterladen und in den Ordner `mods` legen.
    - Windows: `%appdata%\.minecraft\mods`
    - macOS: `~/Library/Application Support/minecraft/mods`
    - Linux: `~/.minecraft/mods`
@@ -30,4 +30,4 @@ Beim ersten Start legt die Mod im Ordner `config` die Datei `nohand.properties` 
 
 ## Selbst bauen
 
-`./gradlew build` legt die fertige `.jar` in `build/libs`. GitHub baut und testet sie außerdem nach jedem Push, zu finden unter **Actions**.
+`./gradlew build` legt die fertige `.jar` in `build/libs`. GitHub baut sie außerdem nach jedem Push und testet sie im echten Minecraft. Die geprüfte `.jar` und Bilder aus dem Test liegen danach im Zweig [`ergebnisse`](https://github.com/erikf-ux/NoHand/tree/ergebnisse).

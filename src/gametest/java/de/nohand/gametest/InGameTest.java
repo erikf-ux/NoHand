@@ -53,6 +53,7 @@ public final class InGameTest implements FabricClientGameTest {
         try (TestSingleplayerContext w = context.worldBuilder().create()) {
             world = w;
             w.getClientWorld().waitForChunksRender();
+            command("time set noon");
             test("arm", () -> oneHand("arm", "air", "air", 1));
             test("spitzhacke", () -> oneHand("spitzhacke", "iron_pickaxe", "air", 1));
             test("block", () -> oneHand("block", "stone", "air", 1));
@@ -364,6 +365,8 @@ public final class InGameTest implements FabricClientGameTest {
     private void cracks() {
         command("setblock 0 " + (Y + 1) + " 3 white_concrete");
         context.waitTicks(20);
+        // Von den Prüfungen davor kann noch ein Riss übrig sein.
+        crack(-1);
         BufferedImage whole = picture("risse_ohne");
         crack(7);
         Box on = difference(whole, picture("risse_an"), WIDTH / 2 - 60, WIDTH / 2 + 60, HEIGHT);
