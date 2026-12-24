@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: bauen-${{ github.ref }}
@@ -40,12 +40,16 @@ jobs:
           sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
       - name: Im echten Minecraft testen
         run: ./gradlew spieltest --stacktrace --console=plain
-      - name: Bilder und Protokoll ablegen
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: Spieltest
-          path: |
-            build/spieltest/lauf/screenshots
-            build/spieltest/lauf/logs
-            build/spieltest/lauf/crash-reports
+      - name: Ergebnisse in den Zweig „ergebnisse“ legen
+        # So kommt man ohne Anmeldung an die fertige .jar. Sie landet dort nur, wenn alle Tests bestanden sind.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          BESTANDEN: ${{ job.status == 'success' }}
+          ZIEL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: |
+          mkdir ergebnisse && cd ergebnisse
+          if [ "$BESTANDEN" = true ]; then cp ../build/libs/*.jar .; fi
+          cp -r ../build/spieltest/lauf/screenshots testbilder || true
+          git init -q -b ergebnisse && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "Ergebnisse von ${{ github.sha }}"
+          git push -q --force "$ZIEL" ergebnisse

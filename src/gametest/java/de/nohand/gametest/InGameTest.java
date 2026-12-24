@@ -5,6 +5,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import javax.imageio.ImageIO;
@@ -86,7 +87,7 @@ public final class InGameTest implements FabricClientGameTest {
             failures.add(name + ": " + e);
             log("FEHLER: " + name + ": " + e);
             if (world != null) {
-                context.takeScreenshot("fehler_" + name);
+                picture("fehler_" + name);
             }
         }
     }
@@ -148,9 +149,16 @@ public final class InGameTest implements FabricClientGameTest {
         return world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().swinging);
     }
 
+    /** Macht ein Bild und legt es als kleine JPEG-Datei ab. */
     private BufferedImage picture(String name) {
+        Path file = context.takeScreenshot(name);
         try {
-            return ImageIO.read(context.takeScreenshot(name).toFile());
+            BufferedImage png = ImageIO.read(file.toFile());
+            BufferedImage rgb = new BufferedImage(png.getWidth(), png.getHeight(), BufferedImage.TYPE_INT_RGB);
+            rgb.getGraphics().drawImage(png, 0, 0, null);
+            ImageIO.write(rgb, "jpg", file.resolveSibling(file.getFileName().toString().replace(".png", ".jpg")).toFile());
+            Files.delete(file);
+            return rgb;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -169,12 +177,12 @@ public final class InGameTest implements FabricClientGameTest {
     }
 
     /** Das kleinste Rechteck um alles, worin sich zwei Bilder zwischen zwei Spalten unterscheiden. */
-    private static Box difference(BufferedImage a, BufferedImage b, int from, int to) {
+    private static Box difference(BufferedImage a, BufferedImage b, int from, int to, int rows) {
         int left = to;
         int right = from;
-        int top = HEIGHT;
+        int top = rows;
         int bottom = 0;
-        for (int y = 0; y < HEIGHT; y++) {
+        for (int y = 0; y < rows; y++) {
             for (int x = from; x < to; x++) {
                 // Oben rechts zeigt das Spiel Hinweise auf neue Rezepte.
                 boolean hint = x >= WIDTH - 170 && y < 170;
@@ -226,23 +234,25 @@ public final class InGameTest implements FabricClientGameTest {
 
     /** Bei Größe 0,5 muss die Hand genau halb so breit und hoch sein und am selben Punkt ansetzen. */
     private void compareSizes(String name, int from, int to, double anchorX) {
+        // Die kleine Hand reicht unten einen Hauch weiter aus dem Bild. So viele Zeilen der normalen zeigt sie:
+        int rows = (int) Math.round(ANCHOR_Y - 2 * (ANCHOR_Y - HEIGHT));
         BufferedImage none = picture(name + "_0", 0);
-        Box normal = difference(none, picture(name + "_1", 1), from, to);
-        Box half = difference(none, picture(name + "_0.5", 0.5F), from, to);
+        Box normal = difference(none, picture(name + "_1", 1), from, to, rows);
+        Box half = difference(none, picture(name + "_0.5", 0.5F), from, to, HEIGHT);
         log(name + ": normal " + normal + ", halb " + half);
         check(normal.right > normal.left && half.right > half.left, "keine Hand zu sehen");
-        check(normal.bottom == HEIGHT && half.bottom == HEIGHT, "die Hand reicht nicht bis zum Bildrand");
-        near("oben", half.top, ANCHOR_Y + (normal.top - ANCHOR_Y) / 2, 4);
+        check(normal.bottom == rows && half.bottom == HEIGHT, "die Hand reicht nicht bis zum Bildrand");
+        near("oben", half.top, ANCHOR_Y + (normal.top - ANCHOR_Y) / 2);
         if (normal.left > from) {
-            near("links", half.left, anchorX + (normal.left - anchorX) / 2, 9);
+            near("links", half.left, anchorX + (normal.left - anchorX) / 2);
         }
         if (normal.right < to) {
-            near("rechts", half.right, anchorX + (normal.right - anchorX) / 2, 9);
+            near("rechts", half.right, anchorX + (normal.right - anchorX) / 2);
         }
     }
 
-    private static void near(String what, double is, double expected, double tolerance) {
-        check(Math.abs(is - expected) <= tolerance, what + ": " + is + " statt " + expected);
+    private static void near(String what, double is, double expected) {
+        check(Math.abs(is - expected) <= 3, what + ": " + is + " statt " + expected);
     }
 
     // ---------------------------------------------------------------- Animation
@@ -262,7 +272,7 @@ public final class InGameTest implements FabricClientGameTest {
             furthest = Math.max(furthest, swing());
             server |= swingsOnServer();
             if (ticks == 14) {
-                context.takeScreenshot(shot);
+                picture(shot);
             }
         }
         context.getInput().releaseMouse(LEFT);
@@ -356,11 +366,11 @@ public final class InGameTest implements FabricClientGameTest {
         context.waitTicks(20);
         BufferedImage whole = picture("risse_ohne");
         crack(7);
-        Box on = difference(whole, picture("risse_an"), WIDTH / 2 - 60, WIDTH / 2 + 60);
+        Box on = difference(whole, picture("risse_an"), WIDTH / 2 - 60, WIDTH / 2 + 60, HEIGHT);
         crack(-1);
         settings(false, 0.5F, false);
         crack(7);
-        Box off = difference(whole, picture("risse_aus"), WIDTH / 2 - 60, WIDTH / 2 + 60);
+        Box off = difference(whole, picture("risse_aus"), WIDTH / 2 - 60, WIDTH / 2 + 60, HEIGHT);
         log("Risse: an " + on + ", aus " + off);
         check(on.right > on.left, "keine Risse zu sehen");
         check(off.right < off.left, "trotz der Einstellung sind Risse zu sehen");
@@ -388,7 +398,7 @@ public final class InGameTest implements FabricClientGameTest {
             if (!mod) {
                 context.waitFor(mc -> mc.player.getAttackAnim(1) > 0.2F && mc.player.getAttackAnim(1) < 0.6F, 40);
             }
-            context.takeScreenshot(mod ? "vergleich_mit_mod" : "vergleich_ohne_mod");
+            picture(mod ? "vergleich_mit_mod" : "vergleich_ohne_mod");
             context.getInput().releaseMouse(LEFT);
         }
     }
