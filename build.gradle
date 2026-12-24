@@ -1,0 +1,68 @@
+plugins {
+    // Bis 1.21.11 ist das Spiel verschleiert, dafür gibt es die Variante mit "remap".
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = "${mod_version}-mc${minecraft_version}"
+
+base {
+    archivesName = 'nohand'
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'nohand-test'
+        enableGameTests = false
+        enableClientGameTests = true
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+
+    // Nur für den Spieltest
+    modGametestImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api}"
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${fabric_api}"
+    productionRuntimeMods fabricApi.module('fabric-client-gametest-api-v1', fabric_api)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = java_version as int
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('processResources') {
+    def values = [version: mod_version, minecraft: minecraft_version, java: java_version]
+    inputs.properties values
+    filesMatching('fabric.mod.json') {
+        expand values
+    }
+}
+
+// Der Spieltest startet das echte Minecraft mit der fertigen .jar: ./gradlew spieltest
+def gametestJar = tasks.register('gametestJar', Jar) {
+    from sourceSets.gametest.output
+    archiveClassifier = 'spieltest-dev'
+    destinationDirectory = layout.buildDirectory.dir('spieltest')
+}
+
+def remapGametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+    inputFile = gametestJar.flatMap { it.archiveFile }
+    archiveClassifier = 'spieltest'
+    destinationDirectory = layout.buildDirectory.dir('spieltest')
+    addNestedDependencies = false
+    classpath.from sourceSets.gametest.compileClasspath
+}
+
+tasks.register('spieltest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from remapGametestJar
+    jvmArgs.addAll '-Dfabric.client.gametest', '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+    runDir = layout.buildDirectory.dir('spieltest/lauf')
+    // Dieselbe Java-Version, die auch der Minecraft-Launcher für dieses Spiel benutzt.
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(java_version as int)
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "nohand-test",
+  "version": "1.0.0",
+  "name": "NoHand Test",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["de.nohand.gametest.InGameTest"]
+  }
+}

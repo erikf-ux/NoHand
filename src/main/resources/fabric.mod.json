@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "nohand",
+  "version": "${version}",
+  "name": "NoHand",
+  "description": "Schaltet die Abbau-Animation der Hand aus und zeigt die Hand nur noch halb so groß.",
+  "contact": {
+    "sources": "https://github.com/erikf-ux/NoHand"
+  },
+  "icon": "assets/nohand/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.nohand.NoHand"]
+  },
+  "mixins": ["nohand.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.3",
+    "minecraft": "${minecraft}",
+    "java": ">=${java}"
+  }
+}
